@@ -14,8 +14,6 @@ from vllm.distributed import (
     get_pp_group,
     get_tensor_model_parallel_rank,
     get_tensor_model_parallel_world_size,
-    tensor_model_parallel_all_gather,
-    tensor_model_parallel_all_reduce,
 )
 from vllm.forward_context import get_forward_context
 from vllm.model_executor.layers.activation import SiluAndMul, SiluAndMulWithClamp
@@ -958,14 +956,7 @@ class DeepseekV4DecoderLayer(nn.Module):
 
         if not self.mhc_fuse_norm:
             x = self.attn_norm(x)
-        if self.attn.uses_fused_sp_shardq():
-            x = tensor_model_parallel_all_gather(
-                self.attn.forward_sp_shardq(positions, x), dim=0
-            )[: positions.shape[0]]
-        else:
-            x = self.attn(positions, x, None)
-            if self.attn.use_sp_shardq:
-                x = tensor_model_parallel_all_reduce(x)
+        x = self.attn(positions, x, None)
 
         residual, post_mix, res_mix, x = self.mhc_fused_post_pre(
             x,
@@ -1381,9 +1372,6 @@ class DeepseekV4ForCausalLM(nn.Module, SupportsPP, SupportsEagle3, SupportsLoRA)
 
     def process_weights_after_loading(self) -> None:
         self.model.finalize_mega_moe_weights()
-        for module in self.modules():
-            if isinstance(module, DeepseekV4XPUAttention) and module.use_sp_shardq:
-                module.build_sp_shardq_weight_views()
 
     def get_expert_mapping(self) -> list[tuple[str, str, int, str]]:
         return self.model.get_expert_mapping()

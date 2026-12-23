@@ -1343,11 +1343,11 @@ class xpu_ops:
         )
 
     @staticmethod
-    def has_qnorm_rope_kv_quant_insert() -> bool:
+    def has_qnorm_rope_kv_quant_insert() -> bool:  # unref: ignore[unused-method]
         return _DEEPKLOX_AVAILABLE
 
     @staticmethod
-    def qnorm_rope_kv_quant_insert(
+    def qnorm_rope_kv_quant_insert(  # unref: ignore[unused-method]
         q: torch.Tensor,
         kv: torch.Tensor,
         kv_cache: torch.Tensor,
